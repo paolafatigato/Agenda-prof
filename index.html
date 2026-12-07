@@ -167,6 +167,15 @@ header{background:var(--white);border-bottom:1.5px solid var(--border);padding:0
   border:1.5px solid var(--border);border-radius:20px;padding:3px 11px;background:var(--bg);user-select:none;transition:all .14s;}
 .lesson-ready-toggle input{width:15px;height:15px;margin:0;accent-color:var(--green);cursor:pointer;}
 .lesson-ready-toggle:has(input:checked){color:var(--green);border-color:var(--green);background:rgba(76,146,76,.1);}
+/* Round "aula informatica" toggle */
+.head-toggles{display:flex;align-items:center;gap:7px;}
+.modal-field label.pc-toggle{margin:0;padding:0;line-height:1;position:relative;display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:50%;
+  border:1.5px solid var(--border);background:var(--bg);cursor:pointer;font-size:.85rem;user-select:none;filter:grayscale(1);opacity:.65;transition:all .14s;}
+.pc-toggle input{position:absolute;inset:0;opacity:0;margin:0;cursor:pointer;}
+.pc-toggle:has(input:checked){filter:none;opacity:1;border-color:var(--blue);background:#EAF3FB;box-shadow:0 0 0 2px rgba(80,140,200,.25);}
+/* icon-only action buttons */
+.modal-actions .ib{min-width:38px;padding:7px 0;text-align:center;font-size:1.05rem;line-height:1;}
+.slot-card .sc-pc{font-size:.7rem;margin-right:3px;}
 .slot-card .sc-override{font-size:0.64rem;opacity:.7;font-style:italic;}
 .slot-card .sc-lesson{font-size:0.72rem;font-weight:400;opacity:.85;}
 .slot-card .sc-lesson-title{font-size:0.78rem;font-weight:700;line-height:1.3;
@@ -343,7 +352,16 @@ header{background:var(--white);border-bottom:1.5px solid var(--border);padding:0
 .act-rm-btn{background:none;border:none;color:var(--border);cursor:pointer;font-size:1rem;padding:0 3px;line-height:1;transition:color .12s;}
 .act-rm-btn:hover{color:var(--coral);}
 .modal-field .act-card textarea.act-text{background:var(--white);min-height:52px;}
-.act-mat-label{font-size:0.72rem;font-weight:700;color:var(--muted);margin:7px 0 3px;}
+.act-mat-box{position:relative;margin-top:4px;}
+/* once open, the backpack notch sits in the top-right corner of the materials box (mirrored) */
+.act-mat-show.in-mat{top:0;bottom:auto;border:1.5px solid var(--border);border-right:none;border-top:none;border-radius:0 9px 0 11px;}
+.act-mat-show.in-mat::before{bottom:auto;top:calc(100% - 1.5px);}
+.act-mat-show.in-mat::after{bottom:auto;top:0;}
+.act-mat-show.in-mat::before,.act-mat-show.in-mat::after{background:radial-gradient(circle at 0 100%,transparent 7.5px,var(--border) 7.5px,var(--border) 9px,var(--bg) 9px);}
+.act-mat-show.in-mat:hover::before,.act-mat-show.in-mat:hover::after{background:radial-gradient(circle at 0 100%,transparent 7.5px,var(--grape) 7.5px,var(--grape) 9px,var(--bg) 9px);}
+.act-mat-show .lbl-rm,.act-mat-show.in-mat .lbl-add{display:none;}
+.act-mat-show.in-mat .lbl-rm{display:inline;}
+.act-mat-box .mat-checklist > :first-child{padding-right:44px;}
 .act-card .mat-checklist{background:var(--white);}
 .act-add-btn{width:100%;background:none;border:1.5px dashed var(--border);border-radius:11px;padding:7px;font-size:0.8rem;
   color:var(--muted);cursor:pointer;font-family:inherit;transition:all .12s;}
@@ -1029,9 +1047,14 @@ body[data-view="year"]{--n1:#4C924C;--n2:#8FCB6B;--sh:rgba(76,146,76,.35);}     
   <div class="modal-field">
     <div class="act-head-row">
       <label style="margin:0">📖 Lezione</label>
-      <label class="lesson-ready-toggle" title="Spunta quando hai preparato tutto per questa lezione: nel calendario smette di brillare">
-        <input type="checkbox" id="fLessonReady"> Lezione pronta
-      </label>
+      <span class="head-toggles">
+        <label class="pc-toggle" title="Da prenotare l'aula di informatica per questa lezione">💻
+          <input type="checkbox" id="fLessonPc" aria-label="Prenotare aula informatica">
+        </label>
+        <label class="lesson-ready-toggle" title="Spunta quando hai preparato tutto per questa lezione: nel calendario smette di brillare">
+          <input type="checkbox" id="fLessonReady"> Lezione pronta
+        </label>
+      </span>
     </div>
     <textarea id="fLessonTitle" class="act-lesson-title" rows="1"
       placeholder="Titolo lezione (opzionale)"
@@ -1058,11 +1081,12 @@ body[data-view="year"]{--n1:#4C924C;--n2:#8FCB6B;--sh:rgba(76,146,76,.35);}     
     <textarea id="fNotes" rows="1" placeholder="Verifiche, comunicazioni…" oninput="autoResizeTA(this)"></textarea>
   </div>
   <div class="modal-actions">
-    <button class="btn-clear"         onclick="clearSlot()">🗑 Svuota</button>
-    <button class="btn-copy-lesson"   onclick="copyLesson(modalKey)">📋 Copia</button>
-    <button class="btn-cancel-lesson" id="cancelLessonBtn" onclick="openCancelModal()">🚫 Cancella lezione</button>
-    <button class="btn-slip-lesson"   id="slipLessonBtn"   onclick="slipLessonsForward()">↪️ Slitta lezioni</button>
-    <button class="btn-cancel-lesson" id="removeExtraBtn"  onclick="removeExtraFromModal()" style="display:none">🗑 Rimuovi ora extra</button>
+    <button class="btn-clear ib"         onclick="clearSlot()" aria-label="Svuota">🗑</button>
+    <button class="btn-copy-lesson ib"   onclick="confirmCopyLesson()" aria-label="Copia">📋</button>
+    <button class="btn-cancel-lesson ib" id="cancelLessonBtn" onclick="confirmOpenCancel()" aria-label="Cancella lezione">🚫</button>
+    <button class="btn-slip-lesson ib"   id="anticipaLessonBtn" onclick="anticipaLessons()" aria-label="Anticipa lezioni">←</button>
+    <button class="btn-slip-lesson ib"   id="slipLessonBtn"   onclick="slipLessonsForward()" aria-label="Slitta lezioni">→</button>
+    <button class="btn-cancel-lesson ib" id="removeExtraBtn"  onclick="removeExtraFromModal()" style="display:none" aria-label="Rimuovi ora extra">➖</button>
     <button class="btn-cancel"        onclick="closeModal()">Chiudi</button>
     <button class="btn-save"          onclick="saveSlot()">💾 Salva</button>
   </div>
@@ -2616,8 +2640,9 @@ function buildSlotCard(date, key, patternSubj, time, data, size, cancData, class
     // glow in the class color, lilac when the class has none
     card.style.setProperty('--glow', (state.classColors&&state.classColors[cls]) || '#B48CE6');
   }
+  const pcMark = (data && data.pc && !cancData) ? '<span class="sc-pc" title="Aula informatica da prenotare">💻</span>' : '';
   const readyMark = (isReady && !cancData) ? '<span class="sc-ready" title="Lezione pronta">✅</span>' : '';
-  let html=`<div class="sc-title">${readyMark}${subjLabel(eff)}${overridden?` <span style="font-size:.6rem;opacity:.6">(era ${subjLabel(patternSubj)})</span>`:''}</div>`;
+  let html=`<div class="sc-title">${readyMark}${pcMark}${subjLabel(eff)}${overridden?` <span style="font-size:.6rem;opacity:.6">(era ${subjLabel(patternSubj)})</span>`:''}</div>`;
   html+=`<div class="sc-class" style="font-size:.64rem;opacity:.6">${time} · ${cls}${String(key).includes('-x-')?' · ➕ extra':''}</div>`;
   if (cancData) {
     html+=`<div style="font-size:.72rem;color:#B03030;font-style:italic">🚫 ${cancData.reason||'Lezione cancellata'}</div>`;
@@ -2785,6 +2810,7 @@ function _openModalInternal(key, date, patternSubj, time, status, className) {
   autoResizeTA(document.getElementById('fLessonTitle'));
   actBuildList(parsed.activities);
   document.getElementById('fLessonReady').checked = !!data.ready;
+  document.getElementById('fLessonPc').checked = !!data.pc;
 
   document.getElementById('fHomework').value=data.homework||'';
   autoResizeTA(document.getElementById('fHomework'));
@@ -2792,7 +2818,7 @@ function _openModalInternal(key, date, patternSubj, time, status, className) {
   autoResizeTA(document.getElementById('fNotes'));
 
   const cancelBtn=document.getElementById('cancelLessonBtn');
-  cancelBtn.textContent=canc?'🔄 Gestisci cancellazione':'🚫 Cancella lezione';
+  cancelBtn.textContent=canc?'🔄':'🚫'; cancelBtn.title=canc?'Gestisci la cancellazione di questa lezione':'Cancella lezione: sciopero, gita… scegli se i contenuti slittano alla prossima';
 
   // Aggiorna le frecce di navigazione
   _updateLessonNavUI();
@@ -2809,11 +2835,12 @@ function _persistCurrentSlot() {
   const notes    = document.getElementById('fNotes').value.trim();
   const override = _currentOverride||null;
   const ready    = document.getElementById('fLessonReady').checked;
+  const pc       = document.getElementById('fLessonPc').checked;
   // Avoid writing a totally empty object that would still count as "has data"
-  if (!lesson && !material && !homework && !notes && !override && !ready) {
+  if (!lesson && !material && !homework && !notes && !override && !ready && !pc) {
     delete state.lessons[modalClass][modalKey];
   } else {
-    state.lessons[modalClass][modalKey] = { lesson, material, activities, actNames, homework, notes, subjectOverride: override, ready };
+    state.lessons[modalClass][modalKey] = { lesson, material, activities, actNames, homework, notes, subjectOverride: override, ready, pc };
   }
   persist();
   _syncAllMaterialRowsToTodo();
@@ -2981,6 +3008,7 @@ function slipLessonsForward() {
   autoResizeTA(document.getElementById('fLessonTitle'));
   actBuildList([]);
   document.getElementById('fLessonReady').checked = false;
+  document.getElementById('fLessonPc').checked = false;
   document.getElementById('fHomework').value = '';
   autoResizeTA(document.getElementById('fHomework'));
   document.getElementById('fNotes').value = '';
@@ -2990,9 +3018,52 @@ function slipLessonsForward() {
   _updatePrevHw(modalPatternSubject);
 
   const cancelBtn=document.getElementById('cancelLessonBtn');
-  if (cancelBtn) cancelBtn.textContent = ((state.cancelled[modalClass]||{})[modalKey]) ? '🔄 Gestisci cancellazione' : '🚫 Cancella lezione';
+  if (cancelBtn) { const c=!!((state.cancelled[modalClass]||{})[modalKey]); cancelBtn.textContent = c?'🔄':'🚫'; cancelBtn.title = c?'Gestisci la cancellazione di questa lezione':'Cancella lezione: sciopero, gita… scegli se i contenuti slittano alla prossima'; }
 
   render();
+}
+
+// ANTICIPA — l'opposto di slitta: la lezione di oggi si cancella e
+// tutte le successive (stessa materia) tornano indietro di uno slot.
+function anticipaLessons() {
+  if (!modalKey || !modalClass) return;
+  const subj = effectiveSubject(modalKey, modalPatternSubject, modalClass);
+  const chain = _backChain(modalKey, subj, modalClass);
+  const n = chain.length - 1;
+  if (n < 1) { alert('Non ci sono lezioni successive da anticipare.'); return; }
+  const moved = chain.slice(1).filter(k => _hasLessonContent(modalClass, k)).length;
+  if (!confirm(`Questo cancellerà la lezione di oggi e anticiperà di uno slot ${moved} lezion${moved===1?'e':'i'} di "${subjLabel(subj)}" per ${modalClass}. Continuare?`)) return;
+  const L = state.lessons[modalClass] || (state.lessons[modalClass] = {});
+  for (let i = 0; i < n; i++) {
+    const src = L[chain[i+1]];
+    if (src) L[chain[i]] = {...src}; else delete L[chain[i]];
+  }
+  delete L[chain[n]];
+  persist();
+  // ricarica il modulo con la lezione che ora occupa questo slot
+  const data = L[modalKey] || {};
+  const parsed = lessonActivities(data);
+  document.getElementById('fLessonTitle').value = parsed.title;
+  autoResizeTA(document.getElementById('fLessonTitle'));
+  actBuildList(parsed.activities);
+  document.getElementById('fLessonReady').checked = !!data.ready;
+  document.getElementById('fLessonPc').checked = !!data.pc;
+  document.getElementById('fHomework').value = data.homework || '';
+  autoResizeTA(document.getElementById('fHomework'));
+  document.getElementById('fNotes').value = data.notes || '';
+  autoResizeTA(document.getElementById('fNotes'));
+  _currentOverride = data.subjectOverride || null;
+  _rebuildSubjBadge(_currentOverride || modalPatternSubject);
+  _updatePrevHw(modalPatternSubject);
+  render();
+}
+function confirmCopyLesson() {
+  if (!modalKey) return;
+  if (confirm('Copiare questa lezione per incollarla altrove?')) copyLesson(modalKey);
+}
+function confirmOpenCancel() {
+  const c = !!((state.cancelled[modalClass]||{})[modalKey]);
+  if (confirm(c ? 'Gestire la cancellazione di questa lezione?' : 'Cancellare questa lezione?')) openCancelModal();
 }
 
 // ══════════════════════════════════════════════════════
@@ -4618,16 +4689,15 @@ function actAddCard(text, items, focus = false, name = '') {
   card.innerHTML = `
     <div class="act-card-head">
       <input type="text" class="act-name" title="Dai un nome all'attività (se vuoi)">
-      <button type="button" class="act-copy-btn" title="Copia solo questa attività (con il suo materiale): poi incollala in un'altra lezione o classe">📋 Copia</button>
-      <button type="button" class="act-postpone-btn" title="Non hai fatto in tempo? Sposta questa attività e il suo materiale alla prossima lezione">↪️ Rimanda</button>
+      <button type="button" class="act-copy-btn" title="Copia solo questa attività (con il suo materiale): poi incollala in un'altra lezione o classe" aria-label="Copia attività">📋</button>
+      <button type="button" class="act-postpone-btn" title="Non hai fatto in tempo? Sposta questa attività e il suo materiale alla prossima lezione" aria-label="Rimanda attività">↪️</button>
       <button type="button" class="act-rm-btn" title="Elimina attività">✕</button>
     </div>
     <div class="act-text-row">
       <textarea class="act-text" rows="2" placeholder="Cosa fare: reading comprehension, gioco, pagine del libro…"></textarea>
-      <button type="button" class="act-mat-show" title="Aggiungi materiale"><span class="dot">🎒</span><span class="lbl">Materials</span></button>
+      <button type="button" class="act-mat-show" title="Aggiungi materiale"><span class="dot">🎒</span><span class="lbl"><span class="lbl-add">Materials</span><span class="lbl-rm">Togli</span></span></button>
     </div>
     <div class="act-mat-box">
-      <div class="act-mat-label">🎒 Materiale <button type="button" class="act-mat-rm" title="Questa attività non ha materiale: togli la sezione">✕</button></div>
       <div class="mat-checklist"></div>
     </div>`;
   const ta = card.querySelector('.act-text');
@@ -4636,17 +4706,30 @@ function actAddCard(text, items, focus = false, name = '') {
   ta.addEventListener('input', () => autoResizeTA(ta));
   new ResizeObserver(() => autoResizeTA(ta)).observe(ta); // refit when shown or when the width changes section: hidden when the activity has none, so it takes no room
   const matBox = card.querySelector('.act-mat-box'), matShow = card.querySelector('.act-mat-show');
-  const setMat = on => { matBox.style.display = on ? '' : 'none'; matShow.style.display = on ? 'none' : ''; };
-  setMat(!!(items && items.length));
-  matShow.onclick = () => { setMat(true); const i = card.querySelector('.mat-check-item input[type=text]'); if (i) i.focus(); else matAddRow(card.querySelector('.mat-checklist'), '', false, false); };
-  card.querySelector('.act-mat-rm').onclick = () => {
+  const matRow = card.querySelector('.act-text-row');
+  const setMat = (on, animate) => {
+    const r0 = matShow.getBoundingClientRect();
+    matBox.style.display = on ? '' : 'none';
+    (on ? matBox : matRow).appendChild(matShow);
+    matShow.classList.toggle('in-mat', on);
+    matShow.title = on ? 'Togli il materiale di questa attività' : 'Aggiungi materiale';
+    if (on && animate) { // slide down from the textarea corner to the materials box
+      const dy = r0.top - matShow.getBoundingClientRect().top;
+      matShow.style.transition = 'none'; matShow.style.transform = 'translateY(' + dy + 'px)';
+      void matShow.offsetWidth;
+      matShow.style.transition = 'transform .35s ease, border-color .15s'; matShow.style.transform = '';
+    }
+  };
+  setMat(!!(items && items.length), false);
+  matShow.onclick = () => {
+    if (!matShow.classList.contains('in-mat')) { setMat(true, true); const i = card.querySelector('.mat-check-item input[type=text]'); if (i) i.focus(); else matAddRow(card.querySelector('.mat-checklist'), '', false, false); return; }
     const n = [...card.querySelectorAll('.mat-check-item')].map(matRowData).filter(i => i.text).length;
     if (n && !confirm('Togliere il materiale di questa attività?')) return;
     card.querySelector('.mat-checklist').innerHTML = '';
     matAddAddButton(card.querySelector('.mat-checklist'));
-    setMat(false);
+    setMat(false, false);
   };
-  card.querySelector('.act-copy-btn').onclick = () => actCopy(card);
+  card.querySelector('.act-copy-btn').onclick = () => { if (confirm('Copiare questa attività per incollarla altrove?')) actCopy(card); };
   card.querySelector('.act-postpone-btn').onclick = () => actPostpone(card);
   card.querySelector('.act-rm-btn').onclick = () => {
     const a = actCollect()[[...card.parentNode.children].indexOf(card)];
@@ -4892,8 +4975,9 @@ const STATIC_TIPS = [
   ['#modalBadgeBtn,#modalBadgeArrow', 'Materia di questa lezione: cliccala per cambiarla solo per questa volta'],
   ['#overlay .btn-clear', "Svuota il contenuto di questa lezione (l'ora resta nell'orario)"],
   ['#overlay .btn-copy-lesson', 'Copia la lezione: poi tocca un\'altra lezione o un giorno per incollarla'],
+  ['#anticipaLessonBtn', 'Anticipa: cancella la lezione di oggi e riporta indietro di uno slot le successive'],
   ['#cancelLessonBtn', 'La lezione non si tiene (sciopero, gita…): scegli se i contenuti slittano alla prossima'],
-  ['#slipLessonBtn',  "Sposta avanti di uno slot questa lezione e le successive, lasciando libera l'ora di oggi"],
+  ['#slipLessonBtn',  "Slitta: sposta avanti di uno slot questa lezione e le successive, lasciando libera l'ora di oggi"],
   ['#removeExtraBtn', 'Elimina questa ora extra e il suo contenuto'],
   ['#overlay .btn-cancel', 'Chiudi: le modifiche vengono salvate in automatico'],
   ['#overlay .btn-save',   'Salva e chiudi'],
